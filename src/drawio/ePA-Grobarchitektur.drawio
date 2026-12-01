@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram name="Seite-1" id="l7FJD7KelzXNzg7OMOdq">
-        <mxGraphModel dx="1101" dy="1944" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+        <mxGraphModel dx="806" dy="1643" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -1183,7 +1183,7 @@
                         <mxPoint x="1169.5" y="518" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="se6KxluXXkh8pdNmCgcU-121" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=2;" value="&lt;font style=&quot;font-size: 13px;&quot;&gt;FHIR Data Query API&lt;/font&gt;" vertex="1">
+                <mxCell id="se6KxluXXkh8pdNmCgcU-121" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=2;" value="&lt;font style=&quot;font-size: 13px;&quot;&gt;Common&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 13px;&quot;&gt;Query API&lt;/font&gt;&lt;/div&gt;" vertex="1">
                     <mxGeometry height="50" width="100" x="978.5" y="322" as="geometry"/>
                 </mxCell>
                 <mxCell id="se6KxluXXkh8pdNmCgcU-122" edge="1" parent="1" style="endArrow=none;startArrow=classic;html=1;rounded=0;endFill=0;edgeStyle=orthogonalEdgeStyle;curved=1;entryX=0.42;entryY=1.014;entryDx=0;entryDy=0;entryPerimeter=0;" value="">
@@ -1280,7 +1280,7 @@
                 <mxCell id="132" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="R" vertex="1">
                     <mxGeometry height="10" width="10" x="566" y="212" as="geometry"/>
                 </mxCell>
-                <mxCell id="161" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=10;verticalAlign=top;" value="&lt;font&gt;Known Document Processor&lt;/font&gt;" vertex="1">
+                <mxCell id="161" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=2;fontSize=10;verticalAlign=top;" value="&lt;font&gt;Known Document Processing&lt;/font&gt;" vertex="1">
                     <mxGeometry height="92" width="86.32" x="948.5" y="606" as="geometry"/>
                 </mxCell>
                 <mxCell id="133" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeWidth=2;" value="&lt;span style=&quot;font-size: 13px;&quot;&gt;MHD Service&lt;/span&gt;" vertex="1">

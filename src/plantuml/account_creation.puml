@@ -1,0 +1,420 @@
+@startuml
+
+skinparam sequenceMessageAlign center
+skinparam Shadowing false
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+title Anlage eines Aktenkontos (Account) mit möglicher Verschiebung von Informationen
+
+actor "Kostenträger (neu)" as KT
+participant "Account Management\n(lokal)" as AM
+participant "Account Management\n(remote)" as QS
+participant "Kostenträger (alt)" as KTA
+
+== Anforderung zur Anlage ==
+
+KT -> AM: createAccount()
+
+alt Fehler aus lokaler Prüfung des Requests
+    AM --> KT: 400 malformedRequest
+    AM --> KT: 403 invalAuth
+    AM --> KT: 403 invalToken
+    AM --> KT: 403 invalidOid
+    AM --> KT: 500 internalError
+end
+
+
+== Prüfung auf bestehendes Aktenkonto ==
+
+loop Über alle ePA-Aktensysteme [A_30375]
+
+note over AM
+Inklusive der lokalen Prüfung auf 
+ein bestehendes Aktenkonto [A_30375]
+end note
+
+note over AM,QS
+Aufbau eines VAU-Kanals mit Authentisierung über 
+self-signed JWT Bearer Token des Kostenträgers [A_30401].
+Wenn ein Fehler bei der Authentifizierung auftritt, dann
+Operation mit 500 internalError an Kostenträger abbrechen.
+end note
+
+AM -> QS: doesKvnrExist()
+
+    alt Aktenkonto gefunden
+
+        QS --> AM: 200 OK
+        note over AM 
+        Merken
+        end note
+
+    else Fehlerhaftes Request
+
+        QS --> AM: 400 malformedRequest
+        QS --> AM: 403 invalAuth
+        AM --> KT: 500 internalError
+
+    else Kein bestehendes Aktenkonto
+
+        QS --> AM: 404 noResource
+
+    else Keine Antwort
+
+        QS --> AM: 500 internalError
+        QS --> AM: no respose
+        note over AM 
+        Retry
+        end note
+
+    end
+
+    note over AM,QS
+    Abbau aller nicht mehr benötigten VAU-Känale
+    end note
+
+end
+
+alt Es wurde kein oder nur ein Aktenkonto gefunden
+
+    AM --> KT: 202 Accepted
+
+else Nicht alle ePA-Aktensysteme haben geantwortet 
+
+    AM --> KT: 500 internalError
+
+else Es wurde mehr als ein Aktenkonto gefunden (remote oder lokal) [A_30376][A_30377]
+
+    AM --> KT: 409 accountMismatch
+
+end
+
+== Ab hier erfolgt die Verarbeitung asynchron ==
+
+alt Es wurde kein Aktenkonto gefunden
+
+    note over AM
+    Anlage eines neuen Aktenkontos mit Akte
+    oder Widerspruch.
+    Eine Akte geht nach ihrer Initialisierung
+    direkt nach ACTIVATED
+    end note
+
+    AM --> KT: (async) Aktenkonto wurde neu angelegt
+
+else Es wurde ein lokales Aktenkonto gefunden
+
+    note over AM
+    - Wenn eine Akte existiert und weiterhin 
+    bestehen soll, werden die Befugnisse für
+    Kostenträger und Ombudsstelle ausgetauscht
+    - Wenn ein Widerspruch existiert und eine
+    Akte angelegt werden soll, dann bleibt der
+    Widerspruch bestehen
+    - Wenn eine Akte existiert und ein neuer
+    Widerspruch vorliegt, wird die Akte 
+    gelöscht und der Widerspruch übernommen
+    - Wenn ein Widerspruch existiert und ein
+    neuer Widerspruch vorliegt, wird der neue
+    Widerspruch übernommen
+
+    end note
+
+    AM --> KT: (async) Aktenkonto wurde lokal übernommen
+
+else Es wurde remote ein Aktenkonto gefunden
+
+    note over AM
+    Lokales Aktenkonto anlegen
+    end note
+
+    AM -> QS: transferStartRelocation()
+
+    alt Fehlerhaftes Request
+        QS --> AM: 400 malformedRequest
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Fehler im lokalen \nePA-Aktensystem
+
+    else
+
+        QS --> AM: 403 invalAuth
+        QS --> AM: 403 invalToken
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Fehler aufgrund \nfehlerhafter Token
+
+    else Aktenkonto wurde zwischzeitlich remote gelöscht
+
+        QS --> AM: 404 noAccount
+
+        note over AM
+        Es kann sein, dass das Aktenkonto zwischenzeitlich 
+        gelöscht wurde oder aber das falsche 
+        ePA-Aktensystem angefragt wurde.
+        In beiden Fällen bricht man ab und es muss 
+        später noch einmal durch den Kostenträger versucht
+        werden.
+        end note
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Aktenkonto unerwartet nicht verfügbar.\nTry later.
+    else Akte im Aktenkonto ist in INACCESSIBLE oder SUSPENDED, oder das Aktenkonto ist eingefroren
+
+        QS --> AM: 409 statusMismatch
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Aktenkonto kann derzeit\n nicht verschoben werden.\n Try later.
+
+    else Fehler im remote ePA-Aktensystem
+
+        QS --> AM: 503 irreparable
+        AM -> QS: transferAbort
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Problem mit remote Aktenkonto.\n Muss geklärt werden.
+
+    else Keine Antwort
+    
+        QS --> AM: 500 internalError
+        QS --> AM: no response
+
+        note over AM
+        Retry
+        end note
+
+        alt Keine Antwort nach dem 5. Versuch
+            AM -> QS: transferAbort
+
+            note over AM
+            VAU-Kanal abbauen und lokales Aktenkonto löschen
+            end note
+
+            AM --> KT: (async) Aktenkonto kann derzeit\n nicht verschoben werden.\n Try later.
+        end
+
+    end
+
+    alt Aktenkonto enhält eine Akte
+
+        QS --> AM: 202 Accepted (partList)
+
+        note over AM
+        Akte erzeugen, Akte initialisieren und 
+        Status INITIALIZED
+        end note
+
+        note over QS
+        Akte geht in den Status SUSPENDED
+        end note
+
+        note over QS
+        Wenn nachfolgend für mehr als 60 Minuten
+        kein neues Request eingeht oder ein transferAbort
+        kommt, wird die User Session geschlossen und die
+        Akte geht wieder auf ACTIVATED. [A_30412]
+        end note
+
+        loop Für jedes Exportpaket
+
+            AM -> QS: getContent(partId)
+
+            alt Paket vorhanden
+                QS --> AM: 200 OK
+                note over AM
+                Daten aus Exportpaket übernehmen
+                end note
+                alt Daten konnten nicht importiert werden
+                    AM -> QS: transferAbort
+
+                    note over AM
+                    VAU-Kanal abbauen und lokales Aktenkonto löschen
+                    end note
+
+                    AM --> KT: (async) Aktenkonto kann derzeit\n nicht verschoben werden.\n Muss erst repariert werden.
+                end
+            else Fehlerhaftes Request
+                QS --> AM: 400 malformedRequest
+                AM -> QS: transferAbort
+
+                note over AM
+                VAU-Kanal abbauen und lokales Aktenkonto löschen
+                end note
+
+                AM --> KT: (async) Fehler im lokalen \nePA-Aktensystem
+            else Paket unbekannt
+                QS --> AM: 404 noResource
+                AM -> QS: transferAbort
+
+                note over AM
+                VAU-Kanal abbauen und lokales Aktenkonto löschen
+                end note
+
+                AM --> KT: (async) Fehler im abgebenden \nePA-Aktensystem.\n Try later.
+            else Paket ist noch in Erzeugung
+                QS --> AM: 503 inProgress
+
+                note over AM
+                Retry
+                end note
+
+            else Fehler im remote ePA-Aktensystem
+                QS --> AM: 503 irreparable
+                AM -> QS: transferAbort
+
+                note over AM
+                VAU-Kanal abbauen und lokales Aktenkonto löschen
+                end note
+
+                AM --> KT: (async) Problem mit remote Aktenkonto.\n Muss geklärt werden.
+            else Keine Antwort
+                QS --> AM: 500 internalError
+                QS --> AM: no response
+
+                alt Keine Antwort nach dem 5. Versuch [A_30413]
+                    AM -> QS: transferAbort
+
+                    note over AM
+                    VAU-Kanal abbauen und lokales Aktenkonto löschen
+                    end note
+
+                    AM --> KT: (async) Aktenkonto kann derzeit\n nicht verschoben werden.\n Try later.
+                end
+
+            end
+        end
+
+    else Das Aktenkonto enthält einen Widerspruch
+
+        QS --> AM: 202 Accepted (objection)
+
+        note over AM
+        Widerspruch in Aktenkonto übernehmen
+        end note
+        
+    end
+
+    AM -> QS: transferComplete()
+
+    alt Abschluss erfolgreich
+        QS --> AM: 200 OK
+
+        note over AM
+        Erfolgreiche Verschiebung.
+        Falls eine Akte verschoben wurde geht 
+        sie in den Status ACTIVATED.
+        end note
+
+        AM --> KT: (async) Aktenkonto erfolgreich angelegt \nund Inhalte übernommen
+
+        note over QS
+        Aktenokonto löschen.
+        end note
+
+        QS --> KTA: (async) Aktenkonto wurde verschoben
+
+    else Fehlerhaftes Request
+        QS --> AM: 400 malformedRequest
+        AM -> QS: transferAbort
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Fehler im lokalen \nePA-Aktensystem
+
+    else Aktenkonto unbekannt
+        QS --> AM: 404 noAccount
+        alt Als Reaktion auf ein Retry
+            note over AM
+            Verschiebung erfolgreich abschließen und 
+            ggf. Akte auf ACTIVATED setzen.
+            Vorheriges Request wurde wohl erfolgreich bearbeitet. [A_30415]
+            end note
+
+            AM --> KT: (async) Aktenkonto erfolgreich angelegt \nund Inhalte übernommen
+    else Es wurde noch keine Verschiebung angestossen
+        QS --> AM: 409 statusMissmatch
+        AM -> QS: transferAbort
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Fehler im lokalen \nePA-Aktensystem
+
+        else
+            note over AM
+            Unklarer Zustand im remote Aktensystem.
+            Aktenkonto muss eingefroren werden und eine 
+            mögliche Akte auf INACCESSIBLE mit Ursache 
+            "eingefroren" gesetzt werden. [A_30414]
+            VAU-Kanal Abbauen.
+            end note
+
+            AM --> KT: (async) Verschiebung konnte nicht \nerfolgreich abgeschlossen werden. \nZustand muss geklärt werden!
+        end
+    else Nicht alle Pakete abgeholt
+        QS --> AM: 409 incomplete
+        AM -> QS: transferAbort
+
+        note over AM
+        VAU-Kanal abbauen und lokales Aktenkonto löschen
+        end note
+
+        AM --> KT: (async) Fehler im lokalen \nePA-Aktensystem
+
+    else Fehler im remote ePA-Aktensystem
+        QS --> AM: 503 irreparable
+
+        note over AM
+        Unklarer Zustand im remote Aktensystem.
+        Aktenkonto muss eingefroren werden und eine 
+        mögliche Akte auf INACCESSIBLE mit Ursache 
+        "eingefroren" gesetzt werden. [A_30414]
+        VAU-Kanal Abbauen.
+        end note
+
+        AM --> KT: (async) Verschiebung konnte nicht \nerfolgreich abgeschlossen werden. \nZustand muss geklärt werden!
+    else Keine Antwort
+        QS --> AM: 500 internalError
+        QS --> AM: no response
+
+        alt Keine Antwort nach dem 5. Versuch [A_30413]
+            note over AM
+            Unklarer Zustand im remote Aktensystem.
+            Aktenkonto muss eingefroren werden und eine 
+            mögliche Akte auf INACCESSIBLE mit Ursache 
+            "eingefroren" gesetzt werden. [A_30414]
+            VAU-Kanal abbauen
+            end note
+
+            AM --> KT: (async) Verschiebung konnte nicht \nerfolgreich abgeschlossen werden. \nZustand muss geklärt werden!
+        end
+
+    end
+end
+
+note over KT,AM
+Sollte lokal ein neuer Widerspruch vorliegen, wird nach erfolgreicher 
+Verschiebung eines Aktenkontos der Widerspruch durchgesetzt und eine
+ggf. vorhandene Akte gelöscht oder ein übernommener Widerspruch aktualisiert.
+end note
+
+@enduml

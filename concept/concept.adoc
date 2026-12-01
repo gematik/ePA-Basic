@@ -174,6 +174,12 @@ endif::[]
 |Neue Aktenkontoverwaltung. MHD Service als führender Document Service, Einführung der Known Document Processor und der FHIR Common Query API für den FHIR Datenraum.
 |gematik
 
+|ePA 27
+|08.12.2026
+|
+|Legal Policy mit Delete für Kostenträger in Datenkategorie reports. Überarbeitung des Prozesses Accountmanagement.
+|gematik
+
 |===
 
 toc::[]
