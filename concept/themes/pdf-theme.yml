@@ -34,7 +34,7 @@ footer:
     right:
       content: |
         Seite {page-number} von {page-count} +
-        Stand: 15.10.2026
+        Stand: 08.12.2026
     center:
       content: |
         Übergreifendes Konzept +
@@ -47,7 +47,7 @@ footer:
     right:
       content: |
         Seite {page-number} von {page-count} +
-        Stand: 15.10.2026
+        Stand: 08.12.2026
     center:
       content: |
         Übergreifendes Konzept +

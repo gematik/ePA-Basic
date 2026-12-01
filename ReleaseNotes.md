@@ -1,6 +1,11 @@
 <img align="right" width="250" height="47" src="images/Gematik_Logo_Flag_With_Background.png"/> <br/>
 
 # Release Notes ePA Basic
+## Release ePA-27 3.2.0-1
+ePA 27
+### changes
+- removed usage of transferid and filename, set partid as path parameter in I_Account_Management.yaml
+- editorial corrections and typo fixes in I_Account_Management.yaml
 ## Release ePA-27 3.2.0-0
 ePA 27 RC
 ### changes
@@ -10,6 +15,9 @@ ePA 27 RC
 - added MHD parameters for 'document' to constraint management in I_Constraint:Management.yaml.
 - renamed push notification channel identifier in I_Push_Notification_Management.yaml.
 - removed post-condition for Audit Event logs in OpenApis (now in IG ePA Basisfunktionalitäten only)
+## Release 3.1.3-5
+### changes
+- added content type for header parameter x-device-attestation on I_Authorization_Service.yaml (C_12911)
 ## Release 3.1.3-4
 ### changes
 - added error condition requestRejected for incident rejection in case of merge in I_Information_Service_Accounts.yaml (C_12751)

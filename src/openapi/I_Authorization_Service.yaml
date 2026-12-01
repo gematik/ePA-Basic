@@ -42,12 +42,13 @@ info:
     name: Apache 2.0
     url: 'https://www.apache.org/licenses/LICENSE-2.0'
 
-  version: 1.9.1
+  version: 1.9.2
 
   # version history:
   # ----------------
   # version 1.9.2
   #   - fix description in sendAuthorizationRequestBearerToken to suit requests by eRP-, FDZ- and KTR-bearer-token
+  #   - added content-type to sendAuthCodeFdV header paramemeter x-device-attestation
   # version 1.9.1
   #   - added new operation sendAuthCodeSCv2 with capabilities section in response for product version information
   # version 1.9.0
@@ -999,8 +1000,10 @@ components:
       in: header
       description: The deviceAttestation of a device registration
       required: false
-      schema:
-        $ref: '#/components/schemas/DeviceAttestationType'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DeviceAttestationType'
     authorize_representative:
       name: x-authorize-representative
       in: header
@@ -1247,7 +1250,7 @@ components:
       properties:
         jwt:
           type: string
-          format: application/jwt
+          format: jwt
           pattern: ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$
           example: "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsIng1YyI6ImNlcnRpZmljYXRlIGMuZmQuc2lnIn0.eyJhY3RvcklkIjoiQTEyMzQ1Njc4OSIsICJpYXQiOjE3MzY4OTkyMDAsImV4cCI6MTczNjkwNjQwMH0.e3NpZ25hdHVyZU92ZXJIZWFkZXJBbmRQYXlsb2FkfQ"
     NonceType:
@@ -1289,7 +1292,7 @@ components:
       properties:
         access_token: 
           type: string
-          format: application/jwt
+          format: jwt
         token_type:
           type: string
         expires_in: 
@@ -1313,32 +1316,18 @@ components:
           - "nonce": nonce value
         - signature: contains token signature
       type: string
-      format: application/jwt
+      format: jwt
       pattern: ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$
       example: "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsIng1YyI6ImNlcnRpZmljYXRlIGMuaGNpLmF1dCJ9.eyJpYXQiOjE3MDU2NzQ1NDQsImV4cCI6MTcwNTY3NTc0NCwibm9uY2UiOiI3NzIxNDM1Mjc3ZjVkMDEzN2IxN2VmOGI4MzVjYTAzY2YwOWRjMjM5MjZhYTE3NjZlNGY4MTMyNDMzZmYzN2Q2In0.e3NpZ25hdHVyZU92ZXJIZWFkZXJBbmRQYXlsb2FkfQ"
     BearerTokenType:
       description: |
         "A JSON Web Token (JWT) with following format build according to RFC-7515:</br>
         base64url (protected_header) + '.' + base64url (payload) + '.' + base64url (signature)"</br>
-        Content for bearerToken</br>
-        (expiration time is implicite, HSM rule 'rr0' will reject tokens with 'iat' 
-        more than 10 minutes in the past of current time.)</br>
-        - protected_header contains:
-          - "typ": "JWT"
-          - "alg": "ES256" 
-          - "x5c": signature certificate c.fd.aut
-        - payload claims:
-          - "type": "ePA-Authentisierung über PKI" (fixed value)
-          - "iat" issued_at is the timestamp of the time of issue.
-          - "challenge": freshness parameter (base64 encoded)
-          - "sub": Telematik-ID of client
-        - signature: contains token signature
-        
       type: object
       properties:
         bearerToken:
           type: string
-          format: application/jwt
+          format: jwt
           pattern: ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$
           example: "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsIng1YyI6ImNlcnRpZmljYXRlIGMuZmQuYXV0In0.eyJ0eXBlIjoiZVBBLUF1dGhlbnRpc2llcnVuZyDDvGJlciBQS0kiLCJpYXQiOjE3MDU2NzQ1NDQsImNoYWxsZW5nZSI6IllTQmlZWE5sTmpRZ1pXNWpiMlJsWkNCamFHRnNiR1Z1WjJVZ0tHaGxZV3gwYUNCeVpXTnZjbVFnYzNsemRHVnRJSE53WldOcFptbGpJR052Ym5SbGJuUXAiLCJzdWIiOiI5LTg4MzExMDAwMDAxMTExMSJ9.e3NpZ25hdHVyZU92ZXJIZWFkZXJBbmRQYXlsb2FkfQ"
     ErrorType:

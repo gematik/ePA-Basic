@@ -6,10 +6,10 @@
 |:----|----|
 | Context| __ePA 3.0 (ePA für alle)__|
 | Designation  | __Release ePA-27__  |
-| Current status | __pre-released__ |
-| Release date   | __2026-10-15__ |
-| Release documents</br> (specification and relevant sources) | [gemSpecPages ePA-27 Teil 2](https://gemspec.gematik.de/prereleases/Draft_ePA_27_Teil2/) |
-| Previous release documents | [gemSpecPages ePA 3.1.3-4](https://gemspec.gematik.de/releases/ePA_3_1_3-4/)|
+| Current status | __released__ |
+| Release date   | __2026-12-08__ |
+| Release documents</br> (specification and relevant sources) | [gemSpecPages ePA-27](https://gemspec.gematik.de/releases/ePA_27/) |
+| Previous release documents | [gemSpecPages ePA-27 Teil 2](https://gemspec.gematik.de/prereleases/Draft_ePA_27_Teil2/)|
 | Follow-up | not yet defined |
 </br>
 
